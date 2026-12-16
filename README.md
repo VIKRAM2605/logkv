@@ -10,7 +10,7 @@ A simple, persistent key-value store written in Java 17 using an append-only log
 - In-memory `HashMap<String, Long>` mapping each live key to its byte offset in the log
 - Startup index rebuild and crash recovery that truncates a partial or corrupt tail record
 - Line-based TCP server accepting `PUT`, `GET`, `DELETE`, `PING`, and `QUIT`
-- Interactive and one-shot CLI supporting both TCP server mode and local `--file` mode
+- Picocli-based CLI (`put`, `get`, `delete`, `ping` subcommands plus interactive REPL) supporting both TCP server mode and local `--file` mode
 
 ## Binary Record Format
 
@@ -38,12 +38,12 @@ On startup, `LogKVStore` scans the log file sequentially from offset `0`:
 
 ## Project Files
 
-- `pom.xml` — Maven build configuration (Java 17, JUnit 5, runnable JAR manifest)
+- `pom.xml` — Maven build configuration (Java 17, Picocli, JUnit 5, shaded runnable JAR)
 - `src/main/java/com/logkv/LogRecord.java` — Binary record encoding, decoding, and CRC32 verification
 - `src/main/java/com/logkv/LogKVStore.java` — Append-only storage engine, in-memory offset index, and tail-truncation recovery
 - `src/main/java/com/logkv/LogKVServer.java` — Multi-client TCP server and text command handler
-- `src/main/java/com/logkv/LogKVCli.java` — CLI client (TCP mode or direct `--file` mode)
-- `src/main/java/com/logkv/Main.java` — Entrypoint dispatching `server` and `cli` modes
+- `src/main/java/com/logkv/LogKVCli.java` — Picocli CLI client (`put`, `get`, `delete`, `ping`, and REPL)
+- `src/main/java/com/logkv/Main.java` — Picocli root command dispatching `server` and `cli` subcommands
 - `src/test/java/com/logkv/LogKVStoreTest.java` — JUnit tests for CRUD, restarts, and partial/corrupt tail recovery
 - `src/test/java/com/logkv/LogKVServerTest.java` — JUnit tests for TCP commands, restarts, concurrency, and CLI
 
@@ -76,26 +76,36 @@ Default port is `7070` and default data file is `logkv.data`:
 java -jar target/logkv-0.1.0.jar server --port 7070 --file logkv.data
 ```
 
-### Use the CLI
+### Use the CLI (Picocli)
 
-Interactive mode connected to the server:
+Show help and available subcommands:
+
+```bash
+java -jar target/logkv-0.1.0.jar --help
+java -jar target/logkv-0.1.0.jar cli --help
+```
+
+Interactive REPL connected to the server:
 
 ```bash
 java -jar target/logkv-0.1.0.jar cli --host localhost --port 7070
 ```
 
-One-shot command against the server:
+One-shot subcommands against the server (`put`, `get`, `delete`, `ping`):
 
 ```bash
-java -jar target/logkv-0.1.0.jar cli PUT name Alice
-java -jar target/logkv-0.1.0.jar cli GET name
-java -jar target/logkv-0.1.0.jar cli DELETE name
+java -jar target/logkv-0.1.0.jar cli put name Alice
+java -jar target/logkv-0.1.0.jar cli get name
+java -jar target/logkv-0.1.0.jar cli delete name
+java -jar target/logkv-0.1.0.jar cli ping
 ```
 
 Direct local file mode (without starting a TCP server):
 
 ```bash
 java -jar target/logkv-0.1.0.jar cli --file logkv.data
+java -jar target/logkv-0.1.0.jar cli --file logkv.data put name Alice
+java -jar target/logkv-0.1.0.jar cli --file logkv.data get name
 ```
 
 ### TCP Protocol Example

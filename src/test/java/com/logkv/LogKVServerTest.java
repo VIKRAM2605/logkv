@@ -117,8 +117,8 @@ class LogKVServerTest {
 
             ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
             ByteArrayOutputStream errBytes = new ByteArrayOutputStream();
-            int code1 = new LogKVCli().run(
-                    new String[]{"--host", "localhost", "--port", portArg, "PUT", "city", "New Delhi"},
+            int code1 = LogKVCli.run(
+                    new String[]{"--host", "localhost", "--port", portArg, "put", "city", "New", "Delhi"},
                     new ByteArrayInputStream(new byte[0]),
                     new PrintStream(outBytes, true, StandardCharsets.UTF_8),
                     new PrintStream(errBytes, true, StandardCharsets.UTF_8)
@@ -127,21 +127,67 @@ class LogKVServerTest {
             assertEquals("OK", outBytes.toString(StandardCharsets.UTF_8).trim());
 
             ByteArrayOutputStream getOut = new ByteArrayOutputStream();
-            int code2 = new LogKVCli().run(
-                    new String[]{"--port", portArg, "GET", "city"},
+            int code2 = LogKVCli.run(
+                    new String[]{"get", "--port", portArg, "city"},
                     new ByteArrayInputStream(new byte[0]),
                     new PrintStream(getOut, true, StandardCharsets.UTF_8),
                     new PrintStream(errBytes, true, StandardCharsets.UTF_8)
             );
             assertEquals(0, code2);
             assertEquals("VALUE New Delhi", getOut.toString(StandardCharsets.UTF_8).trim());
+
+            ByteArrayOutputStream pingOut = new ByteArrayOutputStream();
+            int code3 = LogKVCli.run(
+                    new String[]{"--port", portArg, "PING"},
+                    new ByteArrayInputStream(new byte[0]),
+                    new PrintStream(pingOut, true, StandardCharsets.UTF_8),
+                    new PrintStream(errBytes, true, StandardCharsets.UTF_8)
+            );
+            assertEquals(0, code3);
+            assertEquals("PONG", pingOut.toString(StandardCharsets.UTF_8).trim());
+
+            ByteArrayOutputStream delOut = new ByteArrayOutputStream();
+            int code4 = LogKVCli.run(
+                    new String[]{"--port", portArg, "delete", "city"},
+                    new ByteArrayInputStream(new byte[0]),
+                    new PrintStream(delOut, true, StandardCharsets.UTF_8),
+                    new PrintStream(errBytes, true, StandardCharsets.UTF_8)
+            );
+            assertEquals(0, code4);
+            assertEquals("OK", delOut.toString(StandardCharsets.UTF_8).trim());
         }
 
+        ByteArrayOutputStream helpOut = new ByteArrayOutputStream();
+        ByteArrayOutputStream helpErr = new ByteArrayOutputStream();
+        int helpCode = LogKVCli.run(
+                new String[]{"--help"},
+                new ByteArrayInputStream(new byte[0]),
+                new PrintStream(helpOut, true, StandardCharsets.UTF_8),
+                new PrintStream(helpErr, true, StandardCharsets.UTF_8)
+        );
+        assertEquals(0, helpCode);
+        String helpText = helpOut.toString(StandardCharsets.UTF_8);
+        assertTrue(helpText.contains("put"));
+        assertTrue(helpText.contains("get"));
+        assertTrue(helpText.contains("delete"));
+        assertTrue(helpText.contains("ping"));
+
         Path localFile = tempDir.resolve("cli-local.kvlog");
+        ByteArrayOutputStream badKeyOut = new ByteArrayOutputStream();
+        ByteArrayOutputStream badKeyErr = new ByteArrayOutputStream();
+        int badCode = LogKVCli.run(
+                new String[]{"--file", localFile.toString(), "put", "bad key", "value"},
+                new ByteArrayInputStream(new byte[0]),
+                new PrintStream(badKeyOut, true, StandardCharsets.UTF_8),
+                new PrintStream(badKeyErr, true, StandardCharsets.UTF_8)
+        );
+        assertEquals(1, badCode);
+        assertTrue(badKeyErr.toString(StandardCharsets.UTF_8).contains("ERROR"));
+
         String script = "PUT lang Java 17\nGET lang\nDELETE lang\nGET lang\nQUIT\n";
         ByteArrayOutputStream interactiveOut = new ByteArrayOutputStream();
         ByteArrayOutputStream interactiveErr = new ByteArrayOutputStream();
-        int localCode = new LogKVCli().run(
+        int localCode = LogKVCli.run(
                 new String[]{"--file", localFile.toString()},
                 new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(interactiveOut, true, StandardCharsets.UTF_8),

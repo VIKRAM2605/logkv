@@ -1,5 +1,7 @@
 package com.logkv;
 
+import picocli.CommandLine;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -196,38 +198,14 @@ public class LogKVServer implements AutoCloseable {
         }
     }
 
-    public static void main(String[] args) throws IOException {
-        int port = DEFAULT_PORT;
-        Path dataFile = Path.of(DEFAULT_DATA_FILE);
-
-        for (int i = 0; i < args.length; i++) {
-            switch (args[i]) {
-                case "--port", "-p" -> {
-                    if (i + 1 >= args.length) {
-                        printUsage();
-                        return;
-                    }
-                    port = Integer.parseInt(args[++i]);
-                }
-                case "--file", "-f" -> {
-                    if (i + 1 >= args.length) {
-                        printUsage();
-                        return;
-                    }
-                    dataFile = Path.of(args[++i]);
-                }
-                case "--help", "-h" -> {
-                    printUsage();
-                    return;
-                }
-                default -> {
-                    System.err.println("Unknown option: " + args[i]);
-                    printUsage();
-                    return;
-                }
-            }
+    public static void main(String[] args) {
+        int exitCode = new CommandLine(new Main.ServerCommand()).execute(args);
+        if (exitCode != 0) {
+            System.exit(exitCode);
         }
+    }
 
+    public static void runServer(int port, Path dataFile) throws IOException {
         LogKVServer server = new LogKVServer(port, dataFile);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
@@ -237,9 +215,5 @@ public class LogKVServer implements AutoCloseable {
         }));
         System.out.println("LogKV server listening on port " + server.getPort() + " (data file: " + dataFile.toAbsolutePath() + ")");
         server.start();
-    }
-
-    private static void printUsage() {
-        System.out.println("Usage: LogKVServer [--port <port>] [--file <path>]");
     }
 }
