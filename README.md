@@ -60,6 +60,24 @@ On startup, `LogKVStore` scans the log file sequentially from offset `0`:
 mvn test
 ```
 
+### Run with Maven (`exec:java`)
+
+You can run the server or CLI directly with Maven without building the JAR first:
+
+```bash
+mvn -q compile exec:java
+mvn -q compile exec:java -Dexec.args="server --port 7070 --file logkv.data"
+mvn -q compile exec:java -Dexec.args="cli --file logkv.data"
+mvn -q compile exec:java -Dexec.args="cli --file logkv.data put name Alice"
+mvn -q compile exec:java -Dexec.args="cli --file logkv.data get name"
+```
+
+On Windows PowerShell, quote the entire `-Dexec.args` property:
+
+```powershell
+mvn -q compile exec:java "-Dexec.args=cli --file logkv.data"
+```
+
 ### Build Runnable JAR
 
 ```bash
